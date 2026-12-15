@@ -17,13 +17,14 @@ Deploys as a static site (Vercel config included — import the repo and deploy)
 
 | Action | Key |
 |---|---|
-| Move | `WASD` / Arrows (or left joystick on touch) |
+| Move (camera-relative) | `WASD` (or left joystick on touch) |
+| Camera | Mouse (click field to lock) / `←` `→` / drag — right-side drag on touch |
 | Sprint | `SHIFT` (drains stamina) |
 | Dash / dribble burst | `SPACE` |
 | Pass / slide-tackle (from range) | `J` |
 | Shoot | Hold & release `K` to charge power |
 | FLOW special | `L` (when FLOW meter is full) |
-| Camera (Broadcast / Chase / Top-down) | `C` |
+| Camera (Third Person / Broadcast / Chase / Top-down) | `C` |
 | Pause | `P` |
 
 ## Features

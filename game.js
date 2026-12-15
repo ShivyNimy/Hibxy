@@ -24,8 +24,8 @@ STYLES.forEach((s,i)=>{const b=document.createElement('button');b.className='car
 const W=1100,H=700,GOAL_W=150,S=.09;
 const GX=x=>(x-W/2)*S, GZ=y=>(y-H/2)*S;
 let VW=innerWidth,VH=innerHeight;
-const state={mode:'menu',time:0,matchLen:180,left:180,score:[0,0],shake:0,slow:0,lastScorer:null,diff:1,keys:{},joy:{x:0,y:0},camMode:0,history:[],histT:0,replayFrom:0,replayTo:0};
-const CAMS=['BROADCAST','CHASE','TOP-DOWN'];
+const state={mode:'menu',time:0,matchLen:180,left:180,score:[0,0],shake:0,slow:0,lastScorer:null,diff:1,keys:{},joy:{x:0,y:0},camMode:0,camYaw:0,camPitch:.34,lastMouse:-9,history:[],histT:0,replayFrom:0,replayTo:0};
+const CAMS=['THIRD PERSON','BROADCAST','CHASE','TOP-DOWN'];
 const ball={x:W/2,y:H/2,vx:0,vy:0,r:11,h:0,vh:0,owner:null,spin:0,trail:[]};
 let players=[],user=null,goalTimer=0,countdown=0,charge=0,charging=false;
 
@@ -197,7 +197,7 @@ function resetKickoff(scorer=null){
  ball.x=W/2;ball.y=H/2;ball.vx=ball.vy=ball.vh=ball.h=0;ball.owner=null;ball.trail=[];ball.lastKick=null;
  const kickTeam=scorer===null?0:(scorer^1), fw=players.find(p=>p.team===kickTeam&&p.role==='FW');
  if(fw){fw.x=W/2+(kickTeam?18:-18);fw.y=H/2;fw.angle=kickTeam?Math.PI:0;ball.owner=fw}
- countdown=1.2;state.mode='countdown';charging=false;charge=0;
+ countdown=1.2;state.mode='countdown';charging=false;charge=0;state.camYaw=0;state.camPitch=.34;
 }
 function startMatch(){
  state.matchLen=+$('duration').value;state.diff=+$('difficulty').value;state.left=state.matchLen;state.score=[0,0];state._meters=null;state.history=[];state.histT=0;ball.lastKick=null;charging=false;charge=0;
@@ -234,9 +234,20 @@ function updateHUD(){
 // ---------- Input ----------
 addEventListener('keydown',e=>{const key=e.key.toLowerCase();state.keys[key]=true;if([' ','arrowup','arrowdown'].includes(key))e.preventDefault();
  if(key==='p'&&['playing','paused'].includes(state.mode))togglePause();
- if(key==='c'&&!state._cHeld){state.camMode=(state.camMode+1)%3;banner('📷 '+CAMS[state.camMode],700)} state._cHeld=key==='c'?true:state._cHeld;});
+ if(key==='c'&&!state._cHeld){state.camMode=(state.camMode+1)%CAMS.length;banner('📷 '+CAMS[state.camMode],700)} state._cHeld=key==='c'?true:state._cHeld;});
 addEventListener('keyup',e=>{const key=e.key.toLowerCase();state.keys[key]=false;if(key==='c')state._cHeld=false});
 const touchState={pass:false,shoot:false,dash:false,special:false};
+cvs.addEventListener('click',()=>{if(state.mode==='playing'&&document.pointerLockElement!==cvs){try{const pr=cvs.requestPointerLock?.();if(pr&&pr.catch)pr.catch(()=>{})}catch{}}});
+addEventListener('mousemove',e=>{
+ if(document.pointerLockElement===cvs){state.camYaw+=e.movementX*.0031;state.camPitch=clamp(state.camPitch+e.movementY*.0022,.06,.62);state.lastMouse=state.time}
+ else if(state._dragCam){state.camYaw+=(e.clientX-state._dragCam)*.006;state._dragCam=e.clientX;state.lastMouse=state.time}
+});
+cvs.addEventListener('mousedown',e=>{state._dragCam=e.clientX});
+addEventListener('mouseup',()=>state._dragCam=null);
+let camTouch=null;
+cvs.addEventListener('touchstart',e=>{const t=e.changedTouches[0]; if(t.clientX>innerWidth*.45)camTouch={id:t.identifier,x:t.clientX}},{passive:true});
+cvs.addEventListener('touchmove',e=>{if(!camTouch)return;const t=[...e.changedTouches].find(x=>x.identifier===camTouch.id);if(t){state.camYaw+=(t.clientX-camTouch.x)*.008;camTouch.x=t.clientX;state.lastMouse=state.time}},{passive:true});
+cvs.addEventListener('touchend',e=>{if(camTouch&&[...e.changedTouches].some(t=>t.identifier===camTouch.id))camTouch=null});
 addEventListener('blur',()=>{state.keys={};state._cHeld=false;state.joy.x=state.joy.y=0;Object.keys(touchState).forEach(ky=>touchState[ky]=false);charging=false;charge=0});
 document.querySelectorAll('#touchBtns button').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();touchState[k]=true},off=e=>{e.preventDefault();touchState[k]=false};b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off);b.addEventListener('touchcancel',off);b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off)});
 (()=>{const j=$('joystick'),s=$('stick');let id=null;const move=e=>{const r=j.getBoundingClientRect(),t=e.touches?[...e.touches].find(x=>x.identifier===id):e;if(!t)return;let dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60);const m=Math.hypot(dx,dy);if(m>38){dx*=38/m;dy*=38/m}state.joy.x=dx/38;state.joy.y=dy/38;s.style.left=34+dx+'px';s.style.top=34+dy+'px'};j.addEventListener('touchstart',e=>{id=e.changedTouches[0].identifier;move(e)},{passive:true});addEventListener('touchmove',move,{passive:true});const endJoy=e=>{if(id===null||!e.changedTouches||[...e.changedTouches].some(t=>t.identifier===id)){id=null;state.joy.x=state.joy.y=0;s.style.left='34px';s.style.top='34px'}};
@@ -272,7 +283,7 @@ function special(p){
  else if(ball.owner===p)shoot(p,1.2);
 }
 function tryTackle(p){
- if(p.kickCd>0||p.slide>0||ball.owner===p||!ball.owner||ball.owner.team===p.team)return;
+ if(p.stun>0||p.kickCd>0||p.slide>0||ball.owner===p||!ball.owner||ball.owner.team===p.team)return;
  const dCarrier=dist(p,ball.owner);
  if(dCarrier>=38&&dCarrier<125&&(p.slideCd||0)<=0&&!(ball.owner.invuln>0)){
    // SLIDE TACKLE: launch along the ground at the carrier
@@ -282,7 +293,7 @@ function tryTackle(p){
    SFX.dash(); burst(p.x,p.y,'#d1fae5',10,120); return;
  }
  if(dCarrier<38&&!(ball.owner.invuln>0)){
-  p.lunge=.3;if(Math.random()<.55){const old=ball.owner;ball.owner=p;old.stun=.55;old.knock=1;p.kickCd=.3;floatText(p.x,p.y,'STEAL!','#fca5a5');SFX.hit();gainFlow(p,9);state.shake=4}
+  p.lunge=.3;if(Math.random()<.55){const old=ball.owner;ball.owner=p;old.stun=.55;old.knock=1;old.slide=0;p.kickCd=.3;floatText(p.x,p.y,'STEAL!','#fca5a5');SFX.hit();gainFlow(p,9);state.shake=4}
   else{p.stun=.35;p.lunge=.3;floatText(p.x,p.y,'MISS','#94a3b8')}
  }
 }
@@ -335,10 +346,16 @@ function update(dt){
  if(state.mode==='playing'){state.left-=dt;if(state.left<=0){state.left=0;endMatch()}}
  const k=state.keys;
  if(user&&state.mode==='playing'&&!(user.slide>0)){
-  let mx=(k['d']||k['arrowright']?1:0)-(k['a']||k['arrowleft']?1:0)+state.joy.x;
-  let my=(k['s']||k['arrowdown']?1:0)-(k['w']||k['arrowup']?1:0)+state.joy.y;
+  // Arrow Left/Right turn the camera; A/D strafe
+  if(state.camMode===0){if(k['arrowleft'])state.camYaw-=dt*2.4; if(k['arrowright'])state.camYaw+=dt*2.4}
+  const inF=(k['w']||k['arrowup']?1:0)-(k['s']||k['arrowdown']?1:0)-state.joy.y;
+  const inR=(k['d']?1:0)-(k['a']?1:0)+state.joy.x;
+  const moveYaw=state.camMode===0?state.camYaw:state.camMode===2?user.angle:-Math.PI/2;
+  const fx=Math.cos(moveYaw),fy=Math.sin(moveYaw),rx=-Math.sin(moveYaw),ry=Math.cos(moveYaw);
+  let mx=fx*inF+rx*inR, my=fy*inF+ry*inR;
   const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
   if(user.stun>0){mx=0;my=0;charging=false;charge=0}
+  if(m<=.1&&ball.owner===user)user.angle=moveYaw; // idle with ball: face camera/aim direction
   const sprint=k['shift']&&user.stamina>2&&m>.1;
   user.stamina=clamp(user.stamina+(sprint?-26:11)*dt,0,100);
   const sp=user.speed*(sprint?1.38:1)*(user.dash>0?2.4:1),e=1-Math.pow(.000001,dt);
@@ -355,9 +372,10 @@ function update(dt){
   p.dive=Math.max(0,(p.dive||0)-dt*1.8);p.slide=Math.max(0,(p.slide||0)-dt);p.slideCd=Math.max(0,(p.slideCd||0)-dt);p.celebrate=Math.max(0,(p.celebrate||0)-dt);p.handsHead=Math.max(0,(p.handsHead||0)-dt);p.knock=Math.max(0,(p.knock||0)-dt*2.5);
   if(p.slide>0){
     p.vx*=Math.pow(.12,dt);p.vy*=Math.pow(.12,dt);
+    if(p.stun>0)p.slide=0;
     if(!p.slideHit&&ball.owner&&ball.owner.team!==p.team&&dist(p,ball.owner)<38){
       p.slideHit=true;
-      if(!(ball.owner.invuln>0)&&Math.random()<.62){const old=ball.owner;ball.owner=p;old.stun=.6;old.knock=1;p.kickCd=.3;floatText(p.x,p.y,'SLIDE STEAL!','#fca5a5');SFX.hit();gainFlow(p,11);state.shake=5}
+      if(!(ball.owner.invuln>0)&&Math.random()<.62){const old=ball.owner;ball.owner=p;old.stun=.6;old.knock=1;old.slide=0;p.kickCd=.3;floatText(p.x,p.y,'SLIDE STEAL!','#fca5a5');SFX.hit();gainFlow(p,11);state.shake=5}
       else{p.stun=.5;floatText(p.x,p.y,'FOULED!','#fbbf24')}
     }
   }
@@ -507,8 +525,18 @@ function syncAndRender(dt,t){ globalThis.__rp=replayPose(); $('replayTag').class
   if(globalThis.__rp){ // cinematic replay cam: low, close, tracking the ball
    const rb=globalThis.__rp.ball; camPos.set(GX(rb[0])+10,4.5,GZ(rb[1])+13); lookTmp.set(GX(rb[0]),1.2,GZ(rb[1])); camera.position.lerp(camPos,1-Math.pow(.0005,dt)); camera.lookAt(lookTmp);
   }
-  else if(state.camMode===1&&user){const bx=GX(user.x)-Math.cos(user.angle)*17,bz=GZ(user.y)-Math.sin(user.angle)*17;camPos.set(bx,8.5,bz);lookTmp.set(GX(user.x)+Math.cos(user.angle)*14,1.4,GZ(user.y)+Math.sin(user.angle)*14)}
-  else if(state.camMode===2){camPos.set(camTarget.x,58,camTarget.z+.01);lookTmp.copy(camTarget)}
+  else if(state.camMode===0&&user){ // THIRD PERSON: over-the-shoulder, Blue Lock Rivals style
+   // camera lazily settles behind your run direction when you haven't moved the mouse recently
+   if(Math.hypot(user.vx,user.vy)>60&&state.time-state.lastMouse>1.6){let dy=state.camYaw-user.angle;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;state.camYaw-=dy*Math.min(1,dt*1.1)}
+   const f={x:Math.cos(state.camYaw),z:Math.sin(state.camYaw)}, r={x:-Math.sin(state.camYaw),z:Math.cos(state.camYaw)};
+   const distC=13.5, ux=GX(user.x), uz=GZ(user.y);
+   camPos.set(ux-f.x*distC*Math.cos(state.camPitch)+r.x*2.1, 2.2+distC*Math.sin(state.camPitch), uz-f.z*distC*Math.cos(state.camPitch)+r.z*2.1);
+   lookTmp.set(ux+f.x*9, 2.0, uz+f.z*9);
+   camera.position.lerp(camPos,1-Math.pow(.000001,dt)); // tight, responsive follow
+  }
+  else if(state.camMode===1){camPos.set(camTarget.x*.82,36,camTarget.z+40);lookTmp.set(camTarget.x,0,camTarget.z)}
+  else if(state.camMode===2&&user){const bx=GX(user.x)-Math.cos(user.angle)*17,bz=GZ(user.y)-Math.sin(user.angle)*17;camPos.set(bx,8.5,bz);lookTmp.set(GX(user.x)+Math.cos(user.angle)*14,1.4,GZ(user.y)+Math.sin(user.angle)*14)}
+  else if(state.camMode===3){camPos.set(camTarget.x,58,camTarget.z+.01);lookTmp.copy(camTarget)}
   else{camPos.set(camTarget.x*.82,36,camTarget.z+40);lookTmp.set(camTarget.x,0,camTarget.z)}
   camera.position.lerp(camPos,1-Math.pow(.002,dt));
   camera.position.x=clamp(camera.position.x,-62,62);camera.position.y=clamp(camera.position.y,2.6,66);camera.position.z=clamp(camera.position.z,-46,46);
