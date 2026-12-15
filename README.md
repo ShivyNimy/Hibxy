@@ -20,10 +20,12 @@ Deploys as a static site (Vercel config included — import the repo and deploy)
 | Move (camera-relative) | `WASD` (or left joystick on touch) |
 | Camera | Mouse (click field to lock) / `←` `→` / drag — right-side drag on touch |
 | Sprint | `SHIFT` (drains stamina) |
+| Jump (evade slides, volleys) | `SPACE` |
+| Slide tackle | `E` |
 | Dash / dribble burst | `SPACE` |
 | Pass / slide-tackle (from range) | `J` |
-| Shoot | Hold & release `K` to charge power |
-| FLOW special | `L` (when FLOW meter is full) |
+| Kick / Shoot | Hold & release **Left Click** to charge power (mid-air = VOLLEY!) |
+| Power (style special, e.g. Nagi-style Black Hole Trap) | `L` (when FLOW meter is full) |
 | Camera (Third Person / Broadcast / Chase / Top-down) | `C` |
 | Pause | `P` |
 
