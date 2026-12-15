@@ -18,7 +18,7 @@ const STYLES=[
  {id:'trap',icon:'💎',name:'NAGI — Genius Trap',role:'EFFORTLESS GENIUS',desc:'Kills any ball dead with one touch. Huge control radius and calm finishing.',spd:.9,shot:1.02,ctrl:1.3,drib:1.02,special:'BLACK HOLE TRAP SHOT'},
 ];
 let selStyle=STYLES[0];
-STYLES.forEach((s,i)=>{const b=document.createElement('button');b.className='card'+(i?'':' sel');b.innerHTML=`<div class="avatar">${s.icon}</div><h3>${s.name}</h3><div class="role">${s.role}</div><p>${s.desc}<br><b style="color:#facc15">⚡ ${s.special}</b></p>${[['SPD',s.spd],['SHOT',s.shot],['CTRL',s.ctrl],['DRIB',s.drib]].map(([k,v])=>`<span class="stat">${k}<i><b style="width:${clamp(v*72,20,100)}%"></b></i></span>`).join('')}`;b.onclick=()=>{selStyle=s;document.querySelectorAll('.card').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');beep(600,.06,'sine',.05)};$('cards').appendChild(b)});
+STYLES.forEach((s,i)=>{const b=document.createElement('button');b.className='card'+(i?'':' sel');b.innerHTML=`<div class="avatar">${s.icon}</div><h3>${s.name}</h3><div class="role">${s.role}</div><p>${s.desc}<br><b style="color:#facc15">⚡ ${s.special}</b></p>${[['SPD',s.spd],['SHOT',s.shot],['CTRL',s.ctrl],['DRIB',s.drib]].map(([k,v])=>`<span class="stat">${k}<i><b style="width:${clamp(v*72,20,100)}%"></b></i></span>`).join('')}`;b.onclick=()=>{selStyle=s;document.querySelectorAll('.card').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');beep(600,.06,'sine',.05);if(user&&user.mesh)applyLook(user,4)};$('cards').appendChild(b)});
 
 // ---------- World constants / state ----------
 const W=1100,H=700,GOAL_W=150,S=.09;
@@ -194,7 +194,7 @@ function endMatch(){state.mode='ended';charging=false;charge=0;const[a,b]=state.
 function onGoal(scorer){
  if(state.mode!=='playing')return;
  state.score[scorer]++;state.lastScorer=scorer;state.mode='goal';goalTimer=4.4;
- if(state.history.length>5){state.replayTo=state.history[state.history.length-1].t;state.replayFrom=Math.max(state.history[0].t,state.replayTo-3.6)}
+ if(state.history.length>5){state.replayTo=state.history[state.history.length-1].t;state.replayFrom=Math.max(state.history[0].t,state.replayTo-3.6)}else{state.replayFrom=state.replayTo=state.history.length?state.history[0].t:state.time}
  state._meters={s:user.stamina,f:Math.max(user.flow,45)};charging=false;charge=0;
  burst(ball.x,ball.y,scorer?'#ff6473':'#38bdf8',70,420);burst(ball.x,ball.y,'#facc15',40,320);
  spawnWave(ball.x,ball.y,scorer?'#ff6473':'#38bdf8',16);spawnWave(ball.x,ball.y,'#facc15',10);
@@ -220,8 +220,9 @@ addEventListener('keydown',e=>{const key=e.key.toLowerCase();state.keys[key]=tru
 addEventListener('keyup',e=>{const key=e.key.toLowerCase();state.keys[key]=false;if(key==='c')state._cHeld=false});
 const touchState={pass:false,shoot:false,dash:false,special:false};
 addEventListener('blur',()=>{state.keys={};state.joy.x=state.joy.y=0;Object.keys(touchState).forEach(ky=>touchState[ky]=false);charging=false;charge=0});
-document.querySelectorAll('#touchBtns button').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();touchState[k]=true},off=e=>{e.preventDefault();touchState[k]=false};b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off);b.addEventListener('mousedown',on);b.addEventListener('mouseup',off)});
-(()=>{const j=$('joystick'),s=$('stick');let id=null;const move=e=>{const r=j.getBoundingClientRect(),t=e.touches?[...e.touches].find(x=>x.identifier===id):e;if(!t)return;let dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60);const m=Math.hypot(dx,dy);if(m>38){dx*=38/m;dy*=38/m}state.joy.x=dx/38;state.joy.y=dy/38;s.style.left=34+dx+'px';s.style.top=34+dy+'px'};j.addEventListener('touchstart',e=>{id=e.changedTouches[0].identifier;move(e)},{passive:true});addEventListener('touchmove',move,{passive:true});addEventListener('touchend',()=>{id=null;state.joy.x=state.joy.y=0;s.style.left='34px';s.style.top='34px'})})();
+document.querySelectorAll('#touchBtns button').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();touchState[k]=true},off=e=>{e.preventDefault();touchState[k]=false};b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off);b.addEventListener('touchcancel',off);b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off)});
+(()=>{const j=$('joystick'),s=$('stick');let id=null;const move=e=>{const r=j.getBoundingClientRect(),t=e.touches?[...e.touches].find(x=>x.identifier===id):e;if(!t)return;let dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60);const m=Math.hypot(dx,dy);if(m>38){dx*=38/m;dy*=38/m}state.joy.x=dx/38;state.joy.y=dy/38;s.style.left=34+dx+'px';s.style.top=34+dy+'px'};j.addEventListener('touchstart',e=>{id=e.changedTouches[0].identifier;move(e)},{passive:true});addEventListener('touchmove',move,{passive:true});const endJoy=e=>{if(id===null||!e.changedTouches||[...e.changedTouches].some(t=>t.identifier===id)){id=null;state.joy.x=state.joy.y=0;s.style.left='34px';s.style.top='34px'}};
+ addEventListener('touchend',endJoy);addEventListener('touchcancel',endJoy)})();
 
 // ---------- Actions ----------
 function kick(p,tx,ty,power,curve=0,lift=null){
@@ -229,8 +230,9 @@ function kick(p,tx,ty,power,curve=0,lift=null){
  ball.x=p.x+Math.cos(a)*18;ball.y=p.y+Math.sin(a)*18;ball.vx=Math.cos(a)*power;ball.vy=Math.sin(a)*power;ball.spin=curve;ball.h=.2;ball.vh=lift??clamp(power*.012,1.4,7);ball.lastKick=p;p.kickCd=.35;p.kickAnim=1;p.recoil=1;SFX.kick();burst(ball.x,ball.y,p.team?'#ff8a94':'#8fd3ff',8,150);
 }
 function passBall(p){
- const dirx=p.team?-1:1;let best=null,bs=-1e9;
- for(const q of players)if(q!==p&&q.team===p.team){const fwd=(q.x-p.x)*dirx,d=dist(p,q),score=fwd*1.4-d*.45+(q.role==='FW'?45:0);if(score>bs){bs=score;best=q}}
+ const dirx=p.team?-1:1;let best=null,bs=-1e9,fallback=null,fs=-1e9;
+ for(const q of players)if(q!==p&&q.team===p.team){const fwd=(q.x-p.x)*dirx,d=dist(p,q),score=fwd*1.4-d*.45+(q.role==='FW'?45:0);if(score>fs){fs=score;fallback=q}if(q.stun<=0&&score>bs){bs=score;best=q}}
+ best??=fallback;
  if(!best)return;kick(p,best.x+best.vx*.28,best.y+best.vy*.28,clamp(dist(p,best)*2.4,260,560),0,1.1);floatText(p.x,p.y,'PASS','#dbeafe');SFX.pass();gainFlow(p,4);
 }
 function shoot(p,power=1){
