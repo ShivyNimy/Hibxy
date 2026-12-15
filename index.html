@@ -29,6 +29,7 @@
     <div id="slowmo"></div>
     <div id="charge" class="hidden"><label>SHOT POWER</label><div class="bar"><i id="chargeBar"></i></div></div>
     <div id="controlsHint">CLICK field = mouse-look · WASD move (camera-relative) · Mouse / ←→ turn · SHIFT sprint · SPACE dash · J pass / slide-tackle · Hold K shoot · L special · C camera · P pause</div>
+    <div id="bindPanel"><h4>⌨️ KEYBINDS <span id="fps">60 FPS</span></h4><div id="bindList"></div><p>Remap in the Home Menu</p></div>
     <button id="pauseBtn">II</button>
   </div>
 
@@ -51,6 +52,13 @@
       <label>Difficulty <select id="difficulty"><option value="0.82">Rookie</option><option value="1" selected>Pro</option><option value="1.18">World Class</option></select></label>
       <button id="playBtn">▶ &nbsp;KICK OFF</button>
     </div>
+    <section id="settings">
+      <div class="setBox"><h3>⌨️ CUSTOM KEYBINDS</h3><div id="bindGrid"></div><button id="resetBinds" class="ghost">↺ RESET DEFAULTS</button></div>
+      <div class="setBox"><h3>⚡ GRAPHICS (ANTI-LAG)</h3>
+        <label>Quality <select id="quality"><option value="high">High — smooth + shadows</option><option value="low">Low — max FPS, no shadows</option></select></label>
+        <p>Low quality caps resolution and disables shadows for weaker devices. Your keybinds & quality are saved automatically.</p>
+      </div>
+    </section>
     <p class="foot">Keyboard + touch supported · Best in fullscreen · Inspired by anime 5v5 soccer games — all original art & code</p>
   </section>
 

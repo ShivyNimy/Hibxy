@@ -233,11 +233,43 @@ function updateHUD(){
   const fh=user.flow>=100?'READY — PRESS L!':''; if(hc.f!==fh){hc.f=fh;$('flowHint').textContent=fh}}
 }
 
+// ---------- Customizable keybinds ----------
+const ACTIONS=[['up','Move Forward'],['down','Move Back'],['left','Strafe Left'],['right','Strafe Right'],['sprint','Sprint'],['dash','Dash'],['pass','Pass / Slide Tackle'],['shoot','Shoot (hold)'],['special','FLOW Special'],['camera','Change Camera'],['pause','Pause']];
+const DEFAULT_BINDS={up:'w',down:'s',left:'a',right:'d',sprint:'shift',dash:' ',pass:'j',shoot:'k',special:'l',camera:'c',pause:'p'};
+let binds={...DEFAULT_BINDS};
+try{binds={...DEFAULT_BINDS,...JSON.parse(localStorage.getItem('hibxy_binds')||'{}')}}catch{}
+const keyLabel=k=>({' ':'SPACE','shift':'SHIFT','arrowup':'↑','arrowdown':'↓','arrowleft':'←','arrowright':'→','escape':'ESC','control':'CTRL','alt':'ALT'}[k]||(k||'—').toUpperCase());
+function saveBinds(){try{localStorage.setItem('hibxy_binds',JSON.stringify(binds))}catch{}}
+let capturing=null;
+function renderBindUI(){
+ const grid=$('bindGrid'); if(grid){grid.innerHTML=''; for(const [act,label] of ACTIONS){const row=document.createElement('div');row.className='bindRow';
+  row.innerHTML=`<span>${label}</span>`; const b=document.createElement('button'); b.className='bindBtn'+(capturing===act?' cap':''); b.textContent=capturing===act?'press a key…':keyLabel(binds[act]);
+  b.onclick=()=>{capturing=act;renderBindUI()}; row.appendChild(b); grid.appendChild(row);}}
+ const list=$('bindList'); if(list) list.innerHTML=ACTIONS.map(([a,l])=>`<div><span>${l}</span><b>${keyLabel(binds[a])}</b></div>`).join('');
+}
+addEventListener('keydown',e=>{
+ if(!capturing)return; e.preventDefault(); e.stopPropagation();
+ if(e.key!=='Escape'){const nk=e.key===' '?' ':e.key.toLowerCase();
+  for(const a in binds)if(a!==capturing&&binds[a]===nk)binds[a]=binds[capturing]; // swap on conflict
+  binds[capturing]=nk;}
+ capturing=null; saveBinds(); renderBindUI();
+},true);
+
+// ---------- Graphics quality (anti-lag) ----------
+let quality='high'; try{quality=localStorage.getItem('hibxy_quality')||'high'}catch{}
+function applyQuality(){
+ const low=quality==='low';
+ renderer.setPixelRatio(low?1:Math.min(devicePixelRatio||1,1.75));
+ renderer.shadowMap.enabled=!low; sun.castShadow=!low;
+ scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)});
+ const sel=$('quality'); if(sel)sel.value=quality;
+}
+
 // ---------- Input ----------
 addEventListener('keydown',e=>{const key=e.key.toLowerCase();state.keys[key]=true;if([' ','arrowup','arrowdown'].includes(key))e.preventDefault();
- if(key==='p'&&['playing','paused'].includes(state.mode))togglePause();
- if(key==='c'&&!state._cHeld){state.camMode=(state.camMode+1)%CAMS.length;banner('📷 '+CAMS[state.camMode],700)} state._cHeld=key==='c'?true:state._cHeld;});
-addEventListener('keyup',e=>{const key=e.key.toLowerCase();state.keys[key]=false;if(key==='c')state._cHeld=false});
+ if(key===binds.pause&&['playing','paused'].includes(state.mode))togglePause();
+ if(key===binds.camera&&!state._camHeld){state.camMode=(state.camMode+1)%CAMS.length;banner('📷 '+CAMS[state.camMode],700)} state._camHeld=key===binds.camera?true:state._camHeld;});
+addEventListener('keyup',e=>{const key=e.key.toLowerCase();state.keys[key]=false;if(key===binds.camera)state._camHeld=false});
 const touchState={pass:false,shoot:false,dash:false,special:false};
 cvs.addEventListener('click',()=>{if(state.mode==='playing'&&document.pointerLockElement!==cvs){try{const pr=cvs.requestPointerLock?.();if(pr&&pr.catch)pr.catch(()=>{})}catch{}}});
 addEventListener('mousemove',e=>{
@@ -250,7 +282,7 @@ let camTouch=null;
 cvs.addEventListener('touchstart',e=>{const t=e.changedTouches[0]; if(t.clientX>innerWidth*.45)camTouch={id:t.identifier,x:t.clientX}},{passive:true});
 cvs.addEventListener('touchmove',e=>{if(!camTouch)return;const t=[...e.changedTouches].find(x=>x.identifier===camTouch.id);if(t){state.camYaw+=(t.clientX-camTouch.x)*.008;camTouch.x=t.clientX;state.lastMouse=state.time}},{passive:true});
 cvs.addEventListener('touchend',e=>{if(camTouch&&[...e.changedTouches].some(t=>t.identifier===camTouch.id))camTouch=null});
-addEventListener('blur',()=>{state.keys={};state._cHeld=false;state.joy.x=state.joy.y=0;Object.keys(touchState).forEach(ky=>touchState[ky]=false);charging=false;charge=0});
+addEventListener('blur',()=>{state.keys={};state._camHeld=false;state.joy.x=state.joy.y=0;Object.keys(touchState).forEach(ky=>touchState[ky]=false);charging=false;charge=0});
 document.querySelectorAll('#touchBtns button').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();touchState[k]=true},off=e=>{e.preventDefault();touchState[k]=false};b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off);b.addEventListener('touchcancel',off);b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off)});
 (()=>{const j=$('joystick'),s=$('stick');let id=null;const move=e=>{const r=j.getBoundingClientRect(),t=e.touches?[...e.touches].find(x=>x.identifier===id):e;if(!t)return;let dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60);const m=Math.hypot(dx,dy);if(m>38){dx*=38/m;dy*=38/m}state.joy.x=dx/38;state.joy.y=dy/38;s.style.left=34+dx+'px';s.style.top=34+dy+'px'};j.addEventListener('touchstart',e=>{id=e.changedTouches[0].identifier;move(e)},{passive:true});addEventListener('touchmove',move,{passive:true});const endJoy=e=>{if(id===null||!e.changedTouches||[...e.changedTouches].some(t=>t.identifier===id)){id=null;state.joy.x=state.joy.y=0;s.style.left='34px';s.style.top='34px'}};
  addEventListener('touchend',endJoy);addEventListener('touchcancel',endJoy)})();
@@ -344,29 +376,29 @@ function update(dt){
  state.time+=dt;
  if(state.mode==='countdown'){countdown-=dt;if(countdown<=0){state.mode='playing';SFX.whistle()}}
  if(state.mode==='goal'){goalTimer-=dt;if(goalTimer<=0)resetKickoff(state.lastScorer)}
- if(!['playing','goal','countdown'].includes(state.mode)){state._dashHeld=!!(state.keys[' ']||touchState.dash);state._passHeld=!!(state.keys['j']||touchState.pass);state._specHeld=!!(state.keys['l']||state.keys['q']||touchState.special);return}
+ if(!['playing','goal','countdown'].includes(state.mode)){state._dashHeld=!!(state.keys[binds.dash]||touchState.dash);state._passHeld=!!(state.keys[binds.pass]||touchState.pass);state._specHeld=!!(state.keys[binds.special]||touchState.special);return}
  if(state.mode==='playing'){state.left-=dt;if(state.left<=0){state.left=0;endMatch()}}
  const k=state.keys;
  if(user&&state.mode==='playing'&&!(user.slide>0)){
   // Arrow Left/Right turn the camera; A/D strafe
   if(state.camMode===0){if(k['arrowleft'])state.camYaw-=dt*2.4; if(k['arrowright'])state.camYaw+=dt*2.4}
-  const inF=(k['w']||k['arrowup']?1:0)-(k['s']||k['arrowdown']?1:0)-state.joy.y;
-  const inR=(k['d']?1:0)-(k['a']?1:0)+state.joy.x;
+  const inF=(k[binds.up]||k['arrowup']?1:0)-(k[binds.down]||k['arrowdown']?1:0)-state.joy.y;
+  const inR=(k[binds.right]?1:0)-(k[binds.left]?1:0)+state.joy.x;
   const moveYaw=state.camMode===0?state.camYaw:state.camMode===2?user.angle:-Math.PI/2;
   const fx=Math.cos(moveYaw),fy=Math.sin(moveYaw),rx=-Math.sin(moveYaw),ry=Math.cos(moveYaw);
   let mx=fx*inF+rx*inR, my=fy*inF+ry*inR;
   const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
   if(user.stun>0){mx=0;my=0;charging=false;charge=0}
   if(m<=.1&&ball.owner===user)user.angle=moveYaw; // idle with ball: face camera/aim direction
-  const sprint=k['shift']&&user.stamina>2&&m>.1;
+  const sprint=k[binds.sprint]&&user.stamina>2&&m>.1;
   user.stamina=clamp(user.stamina+(sprint?-26:11)*dt,0,100);
   const sp=user.speed*(sprint?1.38:1)*(user.dash>0?2.4:1),e=1-Math.pow(.000001,dt);
   user.vx=lerp(user.vx,mx*sp,e);user.vy=lerp(user.vy,my*sp,e);if(m>.1)user.angle=Math.atan2(my,mx);
-  if(user.stun<=0&&(k[' ']||touchState.dash)&&!state._dashHeld)doDash(user);state._dashHeld=!!(k[' ']||touchState.dash);
-  if(user.stun<=0&&(k['j']||touchState.pass)&&!state._passHeld){ball.owner===user?passBall(user):tryTackle(user)}state._passHeld=!!(k['j']||touchState.pass);
-  if(user.stun<=0&&(k['k']||touchState.shoot)){charging=true;charge=clamp(charge+dt*1.4,0,1)}
+  if(user.stun<=0&&(k[binds.dash]||touchState.dash)&&!state._dashHeld)doDash(user);state._dashHeld=!!(k[binds.dash]||touchState.dash);
+  if(user.stun<=0&&(k[binds.pass]||touchState.pass)&&!state._passHeld){ball.owner===user?passBall(user):tryTackle(user)}state._passHeld=!!(k[binds.pass]||touchState.pass);
+  if(user.stun<=0&&(k[binds.shoot]||touchState.shoot)){charging=true;charge=clamp(charge+dt*1.4,0,1)}
   else if(charging){charging=false;if(ball.owner===user)shoot(user,.35+charge*.85);else if(dist(user,ball)<60&&!ball.owner){ball.vx=Math.cos(user.angle)*420;ball.vy=Math.sin(user.angle)*420;ball.vh=1.5;SFX.kick()}charge=0}
-  if(user.stun<=0&&(k['l']||k['q']||touchState.special)&&!state._specHeld)special(user);state._specHeld=!!(k['l']||k['q']||touchState.special);
+  if(user.stun<=0&&(k[binds.special]||touchState.special)&&!state._specHeld)special(user);state._specHeld=!!(k[binds.special]||touchState.special);
  }
  for(const p of players){
   p.dash=Math.max(0,p.dash-dt);p.dashCd=Math.max(0,p.dashCd-dt);p.stun=Math.max(0,p.stun-dt);p.kickCd=Math.max(0,p.kickCd-dt);p.invuln=Math.max(0,p.invuln-dt);
@@ -557,6 +589,8 @@ players=formations(); // exhibition teams behind the menu
 let last=performance.now(),acc=0;const STEP=1/120;
 function frame(now){
  requestAnimationFrame(frame);
+ state._fpsEMA=lerp(state._fpsEMA||60,1/Math.max((now-last)/1000,.0001),.04);
+ if(now-(state._fpsUp||0)>500){state._fpsUp=now;const fe=$('fps');if(fe)fe.textContent=Math.round(state._fpsEMA)+' FPS'}
  let dt=Math.min((now-last)/1000,.06);last=now;
  const scale=state.slow>0?(state.slow-=dt,.25):1;
  acc+=dt*scale;
@@ -567,6 +601,9 @@ resize();requestAnimationFrame(frame);globalThis.__hibxy3D=true;
 
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>b.blur()));
 document.querySelectorAll('select').forEach(sel=>sel.addEventListener('change',()=>sel.blur()));
+$('resetBinds').onclick=()=>{binds={...DEFAULT_BINDS};capturing=null;saveBinds();renderBindUI();beep(600,.06,'sine',.05)};
+$('quality').addEventListener('change',e=>{quality=e.target.value;try{localStorage.setItem('hibxy_quality',quality)}catch{}applyQuality()});
+renderBindUI();applyQuality();
 $('playBtn').onclick=()=>{beep(700,.08,'sine',.06);startMatch()};
 $('overlayBtn').onclick=startMatch;
 $('menuBtn').onclick=e=>{e.currentTarget.blur();$('overlay').classList.add('hidden');$('hud').classList.add('hidden');$('touch').classList.add('hidden');$('menu').classList.remove('hidden');players=formations();ball.x=W/2;ball.y=H/2;ball.vx=ball.vy=ball.vh=ball.h=0;ball.owner=null;ball.trail=[];state.mode='menu'};
