@@ -15,7 +15,7 @@
 #slowmo{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;background:radial-gradient(ellipse at center,transparent 52%,rgba(30,0,80,.55) 100%);mix-blend-mode:multiply}#slowmo.on{opacity:1}
 #charge{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);width:220px;background:#000a;padding:8px 10px;border-radius:10px}#charge label{font-size:10px;font-weight:900;letter-spacing:.15em}#charge .bar{margin:4px 0 0}
 #pauseBtn{pointer-events:auto;position:absolute;right:16px;top:14px;background:#0b1b3acc;color:#fff;border:1px solid #fff3;border-radius:50%;width:42px;height:42px;font-weight:900;cursor:pointer}
-#menu,#overlay{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:radial-gradient(800px 400px at 50% 0%,#1d4ed866,transparent),linear-gradient(180deg,rgba(2,6,20,.88),rgba(2,6,20,.96));overflow:auto}
+#menu,#overlay{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:radial-gradient(800px 400px at 50% 0%,#1d4ed84d,transparent),linear-gradient(180deg,rgba(2,6,20,.42),rgba(2,6,20,.66));overflow:auto}
 .logo small{letter-spacing:.5em;color:#67e8f9;font-weight:900}.logo h1{font-size:clamp(44px,9vw,104px);line-height:.82;margin:10px;font-style:italic;font-weight:1000;text-shadow:6px 6px 0 #0ea5e9}.logo h1 em{color:#38bdf8;-webkit-text-stroke:2px #dff6ff}.logo p{color:#cbd5e1}
 #menu h2{letter-spacing:.3em;font-size:13px;color:#facc15}
 #cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:1050px}
@@ -29,3 +29,5 @@
 #joystick{pointer-events:auto;width:120px;height:120px;border:2px solid #fff3;border-radius:50%;background:#fff1;position:relative}#stick{width:52px;height:52px;border-radius:50%;background:#fff8;position:absolute;left:34px;top:34px}
 #touchBtns{pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}#touchBtns button{background:#0ea5e9cc;color:#fff;border:1px solid #fff6;border-radius:50%;width:64px;height:64px;font-weight:900;font-size:11px}
 @media(pointer:fine){#touch{display:none!important}}@media(max-width:700px){#controlsHint{display:none}.card{width:46%;min-width:160px}.card p{min-height:76px}#meters{bottom:150px;width:180px}}
+
+#loadError{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:50;background:#7f1d1d;border:1px solid #fca5a5;color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;max-width:90vw;text-align:center}

@@ -30,7 +30,9 @@ const ball={x:W/2,y:H/2,vx:0,vy:0,r:11,h:0,vh:0,owner:null,spin:0,trail:[]};
 let players=[],user=null,goalTimer=0,countdown=0,charge=0,charging=false;
 
 // ---------- Three.js scene ----------
-const renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'});
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'})}
+catch(err){const le=$('loadError');le.textContent='⚠️ WebGL could not start on this device/browser: '+err.message;le.classList.remove('hidden');throw err}
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x07142c); scene.fog=new THREE.Fog(0x07142c,90,240);
@@ -561,7 +563,7 @@ function frame(now){
  while(acc>=STEP){update(STEP);acc-=STEP}
  syncAndRender(Math.max(dt*scale,.001),now/1000);
 }
-resize();requestAnimationFrame(frame);
+resize();requestAnimationFrame(frame);globalThis.__hibxy3D=true;
 
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>b.blur()));
 document.querySelectorAll('select').forEach(sel=>sel.addEventListener('change',()=>sel.blur()));

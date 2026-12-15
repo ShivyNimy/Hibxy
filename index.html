@@ -8,6 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>"/>
 </head>
 <body>
+<div id="loadError" class="hidden">⚠️ The 3D engine did not start. Please use a modern browser with WebGL enabled, then reload.</div>
 <div id="app">
   <canvas id="game"></canvas>
 
@@ -60,6 +61,7 @@
     <button id="menuBtn" class="ghost">CHANGE EGO</button>
   </section>
 </div>
+<script>setTimeout(()=>{if(!window.__hibxy3D)document.getElementById('loadError').classList.remove('hidden')},7000)</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <script type="module" src="game.js"></script>
 </body>
