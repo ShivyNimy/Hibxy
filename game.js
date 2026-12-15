@@ -180,7 +180,7 @@ function resetKickoff(scorer=null){
  const meters=state._meters; players=formations();
  if(meters){user.stamina=meters.s;user.flow=meters.f}
  ball.x=W/2;ball.y=H/2;ball.vx=ball.vy=ball.vh=ball.h=0;ball.owner=null;ball.trail=[];
- countdown=1.2;state.mode='countdown';
+ countdown=1.2;state.mode='countdown';charging=false;charge=0;
 }
 function startMatch(){
  state.matchLen=+$('duration').value;state.diff=+$('difficulty').value;state.left=state.matchLen;state.score=[0,0];state._meters=null;state.history=[];state.histT=0;ball.lastKick=null;charging=false;charge=0;
@@ -190,12 +190,12 @@ function startMatch(){
 }
 function banner(t,ms=1300){const b=$('banner');b.textContent=t;b.classList.add('show');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),ms)}
 function gainFlow(p,amt){if(p.isUser)user.flow=clamp(user.flow+amt,0,100)}
-function endMatch(){state.mode='ended';const[a,b]=state.score;$('overlayTitle').textContent=a>b?'🏆 YOU ARE THE EGOIST':a<b?'💀 DEVOURED':'🤝 DEADLOCK';$('overlayText').textContent=`Final score — EGO ${a} · ${b} CHAOS. ${a>b?'Your ego ruled the pitch.':a<b?'Run it back and devour them.':'One more match decides it.'}`;$('overlay').classList.remove('hidden');SFX.whistle()}
+function endMatch(){state.mode='ended';charging=false;charge=0;const[a,b]=state.score;$('overlayTitle').textContent=a>b?'🏆 YOU ARE THE EGOIST':a<b?'💀 DEVOURED':'🤝 DEADLOCK';$('overlayText').textContent=`Final score — EGO ${a} · ${b} CHAOS. ${a>b?'Your ego ruled the pitch.':a<b?'Run it back and devour them.':'One more match decides it.'}`;$('overlay').classList.remove('hidden');SFX.whistle()}
 function onGoal(scorer){
  if(state.mode!=='playing')return;
  state.score[scorer]++;state.lastScorer=scorer;state.mode='goal';goalTimer=4.4;
  if(state.history.length>5){state.replayTo=state.history[state.history.length-1].t;state.replayFrom=Math.max(state.history[0].t,state.replayTo-3.6)}
- state._meters={s:user.stamina,f:Math.max(user.flow,45)};
+ state._meters={s:user.stamina,f:Math.max(user.flow,45)};charging=false;charge=0;
  burst(ball.x,ball.y,scorer?'#ff6473':'#38bdf8',70,420);burst(ball.x,ball.y,'#facc15',40,320);
  spawnWave(ball.x,ball.y,scorer?'#ff6473':'#38bdf8',16);spawnWave(ball.x,ball.y,'#facc15',10);
  for(const p of players){ if(p.team===scorer){p.celebrate=2.6;p.celebrateSpin=p===ball.lastKick?1:0} else p.handsHead=2 }
@@ -226,7 +226,7 @@ document.querySelectorAll('#touchBtns button').forEach(b=>{const k=b.dataset.k;c
 // ---------- Actions ----------
 function kick(p,tx,ty,power,curve=0,lift=null){
  if(ball.owner!==p)return;ball.owner=null;const a=Math.atan2(ty-p.y,tx-p.x);
- ball.x=p.x+Math.cos(a)*18;ball.y=p.y+Math.sin(a)*18;ball.vx=Math.cos(a)*power;ball.vy=Math.sin(a)*power;ball.spin=curve;ball.h=.2;ball.vh=lift??clamp(power*.008,1.2,4.6);ball.lastKick=p;p.kickCd=.35;p.kickAnim=1;p.recoil=1;SFX.kick();burst(ball.x,ball.y,p.team?'#ff8a94':'#8fd3ff',8,150);
+ ball.x=p.x+Math.cos(a)*18;ball.y=p.y+Math.sin(a)*18;ball.vx=Math.cos(a)*power;ball.vy=Math.sin(a)*power;ball.spin=curve;ball.h=.2;ball.vh=lift??clamp(power*.012,1.4,7);ball.lastKick=p;p.kickCd=.35;p.kickAnim=1;p.recoil=1;SFX.kick();burst(ball.x,ball.y,p.team?'#ff8a94':'#8fd3ff',8,150);
 }
 function passBall(p){
  const dirx=p.team?-1:1;let best=null,bs=-1e9;
@@ -299,7 +299,7 @@ function ai(p,dt){
  else moveToward(p,lerp(p.hx,ball.x,.2),p.hy,dt,.7);
 }
 function gkSave(p,dt){
- if(ball.owner||p.role!=='GK'||ball.h>2.6)return;
+ if(ball.owner||p.role!=='GK'||ball.h>2.6||Math.hypot(ball.vx,ball.vy)<340)return;
  const heading=(p.team===1&&ball.vx>0)||(p.team===0&&ball.vx<0);
  if(heading&&dist(p,ball)<95&&Math.abs(ball.y-H/2)<110&&Math.random()<dt*3.2){
   p.dive=.55;p.diveDir=ball.vy>0?1:-1;ball.vx*=-.35;ball.vy=rand(-260,260);ball.vh=2.4;ball.x+=(p.team?-22:22);burst(ball.x,ball.y,'#facc15',18,240);floatText(p.x,p.y,'SAVE!','#fde68a');SFX.hit();state.shake=5;
@@ -311,22 +311,23 @@ function update(dt){
  state.time+=dt;
  if(state.mode==='countdown'){countdown-=dt;if(countdown<=0){state.mode='playing';SFX.whistle()}}
  if(state.mode==='goal'){goalTimer-=dt;if(goalTimer<=0)resetKickoff(state.lastScorer)}
- if(!['playing','goal','countdown'].includes(state.mode))return;
+ if(!['playing','goal','countdown'].includes(state.mode)){state._dashHeld=!!(state.keys[' ']||touchState.dash);state._passHeld=!!(state.keys['j']||touchState.pass);state._specHeld=!!(state.keys['l']||state.keys['q']||touchState.special);return}
  if(state.mode==='playing'){state.left-=dt;if(state.left<=0){state.left=0;endMatch()}}
  const k=state.keys;
  if(user&&state.mode==='playing'&&!(user.slide>0)){
   let mx=(k['d']||k['arrowright']?1:0)-(k['a']||k['arrowleft']?1:0)+state.joy.x;
   let my=(k['s']||k['arrowdown']?1:0)-(k['w']||k['arrowup']?1:0)+state.joy.y;
   const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
+  if(user.stun>0){mx=0;my=0;charging=false;charge=0}
   const sprint=k['shift']&&user.stamina>2&&m>.1;
   user.stamina=clamp(user.stamina+(sprint?-26:11)*dt,0,100);
   const sp=user.speed*(sprint?1.38:1)*(user.dash>0?2.4:1),e=1-Math.pow(.000001,dt);
   user.vx=lerp(user.vx,mx*sp,e);user.vy=lerp(user.vy,my*sp,e);if(m>.1)user.angle=Math.atan2(my,mx);
-  if((k[' ']||touchState.dash)&&!state._dashHeld)doDash(user);state._dashHeld=!!(k[' ']||touchState.dash);
-  if((k['j']||touchState.pass)&&!state._passHeld){ball.owner===user?passBall(user):tryTackle(user)}state._passHeld=!!(k['j']||touchState.pass);
-  if(k['k']||touchState.shoot){charging=true;charge=clamp(charge+dt*1.4,0,1)}
+  if(user.stun<=0&&(k[' ']||touchState.dash)&&!state._dashHeld)doDash(user);state._dashHeld=!!(k[' ']||touchState.dash);
+  if(user.stun<=0&&(k['j']||touchState.pass)&&!state._passHeld){ball.owner===user?passBall(user):tryTackle(user)}state._passHeld=!!(k['j']||touchState.pass);
+  if(user.stun<=0&&(k['k']||touchState.shoot)){charging=true;charge=clamp(charge+dt*1.4,0,1)}
   else if(charging){charging=false;if(ball.owner===user)shoot(user,.35+charge*.85);else if(dist(user,ball)<60&&!ball.owner){ball.vx=Math.cos(user.angle)*420;ball.vy=Math.sin(user.angle)*420;ball.vh=1.5;SFX.kick()}charge=0}
-  if((k['l']||k['q']||touchState.special)&&!state._specHeld)special(user);state._specHeld=!!(k['l']||k['q']||touchState.special);
+  if(user.stun<=0&&(k['l']||k['q']||touchState.special)&&!state._specHeld)special(user);state._specHeld=!!(k['l']||k['q']||touchState.special);
  }
  for(const p of players){
   p.dash=Math.max(0,p.dash-dt);p.dashCd=Math.max(0,p.dashCd-dt);p.stun=Math.max(0,p.stun-dt);p.kickCd=Math.max(0,p.kickCd-dt);p.invuln=Math.max(0,p.invuln-dt);
@@ -353,7 +354,7 @@ function update(dt){
  else if(ball.owner){
   const o=ball.owner;ball.x=o.x+Math.cos(o.angle)*(o.role==='GK'?16:20);ball.y=o.y+Math.sin(o.angle)*(o.role==='GK'?16:20);ball.vx=o.vx;ball.vy=o.vy;ball.h=0;ball.vh=0;
  }else{
-  ball.vy+=ball.spin*140*dt;ball.vx-=ball.spin*40*dt;
+  ball.vy+=ball.spin*140*dt;ball.vx-=ball.spin*40*dt;ball.spin*=Math.pow(.35,dt);
   ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
   ball.vh-=20*dt;ball.h+=ball.vh*dt;if(ball.h<=0){if(ball.vh<-2.2){ball.squash=1;burst(ball.x,ball.y,'#bbf7d0',6,80)}ball.h=0;ball.vh=Math.abs(ball.vh)>1.4?-ball.vh*.48:0}
   const fr=Math.pow(.32,dt);ball.vx*=fr;ball.vy*=fr;if(Math.hypot(ball.vx,ball.vy)<6&&ball.h===0){ball.vx=ball.vy=0}
@@ -450,9 +451,13 @@ function syncAndRender(dt,t){ globalThis.__rp=replayPose(); $('replayTag').class
  const rpb=globalThis.__rp?globalThis.__rp.ball:null;
  const bX=rpb?rpb[0]:ball.x, bY=rpb?rpb[1]:ball.y, bH=rpb?rpb[2]:ball.h;
  ballMesh.position.set(GX(bX),.58+bH,GZ(bY));
- const hSpeed=Math.hypot(ball.vx,ball.vy)*S;
- if(hSpeed>.01){_rollAxis.set(ball.vy*S,0,-ball.vx*S).normalize(); ballMesh.rotateOnWorldAxis(_rollAxis,(ball.h>0.05?hSpeed*.55:hSpeed)*dt/.58)}
- if(ball.h>.05)ballMesh.rotation.y+=ball.spin*dt*2.2;
+ let rollSpd=live?Math.hypot(ball.vx,ball.vy)*S:0, rollVx=ball.vx, rollVy=ball.vy;
+ if(rpb){ // replay: derive roll from pose movement
+   if(globalThis._lastRp) {const dx=rpb[0]-globalThis._lastRp[0],dy=rpb[1]-globalThis._lastRp[1]; rollSpd=clamp(Math.hypot(dx,dy)/Math.max(dt,.001)*S,0,90); rollVx=dx; rollVy=dy;}
+   globalThis._lastRp=rpb;
+ } else globalThis._lastRp=null;
+ if(rollSpd>.01&&(Math.abs(rollVx)>.001||Math.abs(rollVy)>.001)){_rollAxis.set(rollVy,0,-rollVx).normalize(); ballMesh.rotateOnWorldAxis(_rollAxis,(bH>0.05?rollSpd*.55:rollSpd)*dt/.58)}
+ if(bH>.05&&(live||rpb))ballMesh.rotation.y+=ball.spin*dt*2.2;
  ball.squash=Math.max(0,(ball.squash||0)-dt*5);
  const sq=ball.squash*Math.sin(Math.min(ball.squash,1)*Math.PI);
  ballMesh.scale.set(1+.22*sq,1-.3*sq,1+.22*sq);
@@ -476,6 +481,7 @@ function syncAndRender(dt,t){ globalThis.__rp=replayPose(); $('replayTag').class
   else if(state.camMode===2){camPos.set(camTarget.x,58,camTarget.z+.01);lookTmp.copy(camTarget)}
   else{camPos.set(camTarget.x*.82,36,camTarget.z+40);lookTmp.set(camTarget.x,0,camTarget.z)}
   camera.position.lerp(camPos,1-Math.pow(.002,dt));
+  camera.position.x=clamp(camera.position.x,-62,62);camera.position.y=clamp(camera.position.y,2.6,66);camera.position.z=clamp(camera.position.z,-46,46);
   if(state.shake)camera.position.x+=rand(-1,1)*state.shake*.07,camera.position.y+=rand(-1,1)*state.shake*.05;
   camera.lookAt(lookTmp);
  }
