@@ -23,6 +23,7 @@ Deploys as a static site (Vercel config included — import the repo and deploy)
 | Pass / tackle-steal | `J` |
 | Shoot | Hold & release `K` to charge power |
 | FLOW special | `L` (when FLOW meter is full) |
+| Camera (Broadcast / Chase / Top-down) | `C` |
 | Pause | `P` |
 
 ## Features
