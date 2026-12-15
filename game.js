@@ -179,7 +179,9 @@ function applyLook(p,i){
 function resetKickoff(scorer=null){
  const meters=state._meters; players=formations();
  if(meters){user.stamina=meters.s;user.flow=meters.f}
- ball.x=W/2;ball.y=H/2;ball.vx=ball.vy=ball.vh=ball.h=0;ball.owner=null;ball.trail=[];
+ ball.x=W/2;ball.y=H/2;ball.vx=ball.vy=ball.vh=ball.h=0;ball.owner=null;ball.trail=[];ball.lastKick=null;
+ const kickTeam=scorer===null?0:(scorer^1), fw=players.find(p=>p.team===kickTeam&&p.role==='FW');
+ if(fw){fw.x=W/2+(kickTeam?18:-18);fw.y=H/2;fw.angle=kickTeam?Math.PI:0;ball.owner=fw}
  countdown=1.2;state.mode='countdown';charging=false;charge=0;
 }
 function startMatch(){
@@ -219,7 +221,7 @@ addEventListener('keydown',e=>{const key=e.key.toLowerCase();state.keys[key]=tru
  if(key==='c'&&!state._cHeld){state.camMode=(state.camMode+1)%3;banner('📷 '+CAMS[state.camMode],700)} state._cHeld=key==='c'?true:state._cHeld;});
 addEventListener('keyup',e=>{const key=e.key.toLowerCase();state.keys[key]=false;if(key==='c')state._cHeld=false});
 const touchState={pass:false,shoot:false,dash:false,special:false};
-addEventListener('blur',()=>{state.keys={};state.joy.x=state.joy.y=0;Object.keys(touchState).forEach(ky=>touchState[ky]=false);charging=false;charge=0});
+addEventListener('blur',()=>{state.keys={};state._cHeld=false;state.joy.x=state.joy.y=0;Object.keys(touchState).forEach(ky=>touchState[ky]=false);charging=false;charge=0});
 document.querySelectorAll('#touchBtns button').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();touchState[k]=true},off=e=>{e.preventDefault();touchState[k]=false};b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off);b.addEventListener('touchcancel',off);b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off)});
 (()=>{const j=$('joystick'),s=$('stick');let id=null;const move=e=>{const r=j.getBoundingClientRect(),t=e.touches?[...e.touches].find(x=>x.identifier===id):e;if(!t)return;let dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60);const m=Math.hypot(dx,dy);if(m>38){dx*=38/m;dy*=38/m}state.joy.x=dx/38;state.joy.y=dy/38;s.style.left=34+dx+'px';s.style.top=34+dy+'px'};j.addEventListener('touchstart',e=>{id=e.changedTouches[0].identifier;move(e)},{passive:true});addEventListener('touchmove',move,{passive:true});const endJoy=e=>{if(id===null||!e.changedTouches||[...e.changedTouches].some(t=>t.identifier===id)){id=null;state.joy.x=state.joy.y=0;s.style.left='34px';s.style.top='34px'}};
  addEventListener('touchend',endJoy);addEventListener('touchcancel',endJoy)})();
@@ -371,7 +373,7 @@ function update(dt){
  }
  ball.trail.push({x:ball.x,y:ball.y,h:ball.h});if(ball.trail.length>16)ball.trail.shift();
  if(state.mode==='playing'){state.histT+=dt; if(state.histT>.033){state.histT=0; state.history.push({t:state.time,b:[ball.x,ball.y,ball.h],ps:players.map(p=>[p.x,p.y,p.angle])}); if(state.history.length>240)state.history.shift()}}
- for(const pt of particles){pt.t+=dt;pt.m.position.x+=pt.vx*dt;pt.m.position.z+=pt.vz*dt;pt.m.position.y+=pt.vy*dt;pt.vy-=9*dt;pt.m.material.opacity=1}
+ for(const pt of particles){pt.t+=dt;pt.m.position.x+=pt.vx*dt;pt.m.position.z+=pt.vz*dt;pt.m.position.y+=pt.vy*dt;pt.vy-=9*dt;if(pt.m.position.y<.07){pt.m.position.y=.07;pt.vy*=-.35}}
  particles.splice(0,particles.length,...particles.filter(pt=>{if(pt.t>=pt.life){scene.remove(pt.m);return false}return true}));
  for(const t of texts){t.s.position.y+=2.2*dt;t.life-=dt*1.1;t.s.material.opacity=clamp(t.life,0,1)}
  texts.splice(0,texts.length,...texts.filter(t=>{if(t.life<=0){scene.remove(t.s);t.s.material.map.dispose();t.s.material.dispose();return false}return true}));
@@ -504,7 +506,8 @@ function frame(now){
 resize();requestAnimationFrame(frame);
 
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>b.blur()));
+document.querySelectorAll('select').forEach(sel=>sel.addEventListener('change',()=>sel.blur()));
 $('playBtn').onclick=()=>{beep(700,.08,'sine',.06);startMatch()};
 $('overlayBtn').onclick=startMatch;
-$('menuBtn').onclick=e=>{e.currentTarget.blur();$('overlay').classList.add('hidden');$('hud').classList.add('hidden');$('touch').classList.add('hidden');$('menu').classList.remove('hidden');state.mode='menu'};
+$('menuBtn').onclick=e=>{e.currentTarget.blur();$('overlay').classList.add('hidden');$('hud').classList.add('hidden');$('touch').classList.add('hidden');$('menu').classList.remove('hidden');players=formations();ball.x=W/2;ball.y=H/2;ball.vx=ball.vy=ball.vh=ball.h=0;ball.owner=null;ball.trail=[];state.mode='menu'};
 $('pauseBtn').onclick=togglePause;
