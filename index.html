@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>HIBXY — Blue Strike Rivals</title>
+<link rel="stylesheet" href="style.css"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>"/>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="scoreboard">
+      <span class="team blue">EGO <b id="scoreBlue">0</b></span>
+      <span id="clock">3:00</span>
+      <span class="team red"><b id="scoreRed">0</b> CHAOS</span>
+    </div>
+    <div id="banner"></div>
+    <div id="meters">
+      <div class="meter"><label>STAMINA</label><div class="bar"><i id="staminaBar"></i></div></div>
+      <div class="meter flow"><label>FLOW ⚡ <span id="flowHint"></span></label><div class="bar"><i id="flowBar"></i></div></div>
+      <div id="styleTag"></div>
+    </div>
+    <div id="controlsHint">WASD move · SHIFT sprint · SPACE dash · J pass / tackle · Hold K shoot · L special · P pause</div>
+    <button id="pauseBtn">II</button>
+  </div>
+
+  <!-- Touch -->
+  <div id="touch" class="hidden">
+    <div id="joystick"><div id="stick"></div></div>
+    <div id="touchBtns">
+      <button data-k="special">FLOW</button><button data-k="shoot">SHOOT</button>
+      <button data-k="pass">PASS</button><button data-k="dash">DASH</button>
+    </div>
+  </div>
+
+  <!-- MENU -->
+  <section id="menu">
+    <div class="logo"><small>HIBXY PRESENTS</small><h1>BLUE STRIKE<br><em>RIVALS</em></h1><p>5v5 anime football. Devour the field. Become the egoist.</p></div>
+    <h2>CHOOSE YOUR EGO</h2>
+    <div id="cards"></div>
+    <div class="menuRow">
+      <label>Match <select id="duration"><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select></label>
+      <label>Difficulty <select id="difficulty"><option value="0.82">Rookie</option><option value="1" selected>Pro</option><option value="1.18">World Class</option></select></label>
+      <button id="playBtn">▶ &nbsp;KICK OFF</button>
+    </div>
+    <p class="foot">Keyboard + touch supported · Best in fullscreen · Inspired by anime 5v5 soccer games — all original art & code</p>
+  </section>
+
+  <!-- OVERLAY -->
+  <section id="overlay" class="hidden">
+    <h1 id="overlayTitle"></h1><p id="overlayText"></p>
+    <button id="overlayBtn">PLAY AGAIN</button>
+    <button id="menuBtn" class="ghost">CHANGE EGO</button>
+  </section>
+</div>
+<script src="game.js"></script>
+</body>
+</html>

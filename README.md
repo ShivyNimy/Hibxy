@@ -1,1 +1,41 @@
-# Hibxy
+# Hibxy — Blue Strike Rivals ⚽
+
+A fast, smooth **5v5 anime football game in the browser**, inspired by the
+arcade soccer action of Roblox-style Blue Lock games. All art, code and audio
+are original (drawn with Canvas, sound synthesized with WebAudio — zero assets).
+
+## Play
+
+```bash
+npm run dev        # → http://localhost:5173
+# or just open index.html
+```
+
+Deploys as a static site (Vercel config included — import the repo and deploy).
+
+## How to play
+
+| Action | Key |
+|---|---|
+| Move | `WASD` / Arrows (or left joystick on touch) |
+| Sprint | `SHIFT` (drains stamina) |
+| Dash / dribble burst | `SPACE` |
+| Pass / tackle-steal | `J` |
+| Shoot | Hold & release `K` to charge power |
+| FLOW special | `L` (when FLOW meter is full) |
+| Pause | `P` |
+
+## Features
+
+- **4 playable Egos** — Direct Shot, Puppet Curve, Monster Dribble, Genius Trap,
+  each with unique stats and a cinematic FLOW special (slow-mo included)
+- **Real match flow** — kickoffs, countdown, goal celebrations, timed matches
+  (2/3/5 min), 3 difficulties, scoreboard + match clock
+- **Smart AI** — teammates make support runs, opponents press in pairs and
+  tackle, goalkeepers track the ball and pull off saves
+- **Game feel** — 120 Hz fixed-timestep physics, camera follow with zoom,
+  screen shake, ball trails, dash after-images, particles, floating callouts,
+  curved shots, charge shooting, stamina & FLOW meters
+- **Touch controls** — virtual joystick + PASS / SHOOT / DASH / FLOW buttons
+
+First to outscore CHAOS before the clock dies wins. Devour the field. 🔥
