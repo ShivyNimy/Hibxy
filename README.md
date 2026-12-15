@@ -20,7 +20,7 @@ Deploys as a static site (Vercel config included — import the repo and deploy)
 | Move | `WASD` / Arrows (or left joystick on touch) |
 | Sprint | `SHIFT` (drains stamina) |
 | Dash / dribble burst | `SPACE` |
-| Pass / tackle-steal | `J` |
+| Pass / slide-tackle (from range) | `J` |
 | Shoot | Hold & release `K` to charge power |
 | FLOW special | `L` (when FLOW meter is full) |
 | Camera (Broadcast / Chase / Top-down) | `C` |

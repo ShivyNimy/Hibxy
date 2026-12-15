@@ -6,6 +6,7 @@
 #scoreboard b{font-size:24px}#clock{color:#ffe45e;font-variant-numeric:tabular-nums}.blue{color:#57b6ff}.red{color:#ff6473}
 #banner{position:absolute;top:22%;width:100%;text-align:center;font-size:clamp(38px,8vw,96px);font-weight:1000;font-style:italic;letter-spacing:.02em;text-shadow:0 0 30px #38b6ff,0 6px 0 #001a44;opacity:0;transform:scale(.8);transition:.18s}
 #banner.show{opacity:1;transform:scale(1)}
+#replayTag{position:absolute;top:76px;right:18px;background:#dc2626;color:#fff;font-weight:1000;letter-spacing:.18em;padding:8px 14px;border-radius:8px;animation:blink 1s steps(2) infinite;box-shadow:0 8px 24px #0008}@keyframes blink{50%{opacity:.45}}
 #meters{position:absolute;left:18px;bottom:18px;width:min(320px,44vw);background:rgba(3,10,28,.65);padding:12px;border-radius:14px;border:1px solid #fff2}
 .meter label{font-size:11px;font-weight:900;letter-spacing:.12em}.bar{height:10px;background:#ffffff22;border-radius:99px;overflow:hidden;margin:5px 0 10px}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#34d399,#a3e635);border-radius:99px;transition:width .12s}
 .flow .bar i{background:linear-gradient(90deg,#7c3aed,#06b6d4,#facc15);background-size:200%;animation:flow 1s linear infinite}@keyframes flow{to{background-position:200%}}
