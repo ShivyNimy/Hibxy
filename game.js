@@ -97,16 +97,26 @@ function makePlayerMesh(team,n){
  const grp=new THREE.Group(), inner=new THREE.Group(); grp.add(inner);
  const mat=new THREE.MeshStandardMaterial({color:col,roughness:.55}), dark=new THREE.MeshStandardMaterial({color:0x111827,roughness:.7});
  const legGeo=new THREE.BoxGeometry(.34,1.15,.4), legs=[];
+ const footMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35});
  const feet=[];
  [-.38,.38].forEach(x=>{const pivot=new THREE.Group();pivot.position.set(x,1.25,0);const leg=new THREE.Mesh(legGeo,dark);leg.position.y=-.55;leg.castShadow=true;pivot.add(leg);
-  const foot=new THREE.Mesh(new THREE.BoxGeometry(.36,.22,.62),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4}));foot.position.set(0,-1.12,.12);pivot.add(foot);feet.push(foot);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(.36,.22,.68),footMat);foot.position.set(0,-1.12,.12);pivot.add(foot);feet.push(foot);
   inner.add(pivot);legs.push(pivot)});
  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.78,1.05,6,14),mat); body.position.y=2.05; body.castShadow=true; inner.add(body);
  const stripe=new THREE.Mesh(new THREE.TorusGeometry(.79,.09,8,20),new THREE.MeshStandardMaterial({color:0xffffff})); stripe.rotation.x=Math.PI/2; stripe.position.y=2.35; inner.add(stripe);
+ const stripe2=new THREE.Mesh(new THREE.TorusGeometry(.8,.05,8,20),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.7})); stripe2.rotation.x=Math.PI/2; stripe2.position.y=1.78; inner.add(stripe2);
+ const shortsMat=new THREE.MeshStandardMaterial({color:team?0x7f1d2d:0x1e3a5f,roughness:.7});
+ const shorts=new THREE.Mesh(new THREE.CylinderGeometry(.8,.72,.62,14),shortsMat); shorts.position.y=1.32; shorts.castShadow=true; inner.add(shorts);
  const armGeo=new THREE.CapsuleGeometry(.2,.75,4,8), arms=[];
  [-1,1].forEach(s=>{const pivot=new THREE.Group();pivot.position.set(s*1.0,2.65,0);const arm=new THREE.Mesh(armGeo,mat);arm.position.y=-.45;arm.castShadow=true;pivot.add(arm);inner.add(pivot);arms.push(pivot)});
  const headGrp=new THREE.Group(); headGrp.position.y=3.32; inner.add(headGrp);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.56,20,16),new THREE.MeshStandardMaterial({color:0xf2c29b,roughness:.6})); head.position.y=.23; head.castShadow=true; headGrp.add(head);
+ const headMat=new THREE.MeshStandardMaterial({color:0xf2c29b,roughness:.6});
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.56,20,16),headMat); head.position.y=.23; head.castShadow=true; headGrp.add(head);
+ const eyeMat=new THREE.MeshStandardMaterial({color:0x111827,roughness:.3});
+ [-.19,.19].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),eyeMat);eye.position.set(x,.3,.52);headGrp.add(eye)});
+ const brow=new THREE.Mesh(new THREE.BoxGeometry(.46,.06,.03),eyeMat); brow.position.set(0,.44,.53); headGrp.add(brow);
+ const headband=new THREE.Mesh(new THREE.TorusGeometry(.57,.075,8,20),new THREE.MeshStandardMaterial({color:0xfacc15,roughness:.4,emissive:0x554400}));
+ headband.rotation.x=Math.PI/2-.25; headband.position.y=.42; headband.visible=false; headGrp.add(headband);
  const hairMat=new THREE.MeshStandardMaterial({color:team?0x2b0a12:0x0b2447,roughness:.85});
  const hairVariants=[];
  { // v0 sleek cap
@@ -128,7 +138,7 @@ function makePlayerMesh(team,n){
  const ring=new THREE.Mesh(new THREE.RingGeometry(1.25,1.5,28),new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:.95,side:THREE.DoubleSide})); ring.rotation.x=-Math.PI/2; ring.position.y=.04; ring.visible=false; grp.add(ring);
  const aura=new THREE.Mesh(new THREE.TorusGeometry(1.45,.06,8,32),new THREE.MeshBasicMaterial({color:light,transparent:true,opacity:.8})); aura.rotation.x=Math.PI/2; aura.position.y=1.8; aura.visible=false; grp.add(aura);
  scene.add(grp);
- return {grp,inner,legs,arms,ring,aura,body,headGrp,feet,team,hairVariants,hairMat,bodyMat:mat,stripeMat:stripe.material};
+ return {grp,inner,legs,arms,ring,aura,body,headGrp,feet,team,hairVariants,hairMat,bodyMat:mat,stripeMat:stripe.material,headMat,footMat,headband,stripe};
 }
 const playerMeshes=[];
 
@@ -171,9 +181,14 @@ function formations(){
 }
 const HAIR_COLORS=[0x111827,0x78350f,0xdc2626,0xf59e0b,0x8b5cf6,0xec4899,0x0ea5e9,0x334155];
 const EGO_LOOKS={direct:{hair:1,hairCol:0x1d4ed8,kit:0x0284c7},curve:{hair:3,hairCol:0x111827,kit:0x7c3aed},dribble:{hair:2,hairCol:0xfacc15,kit:0xf59e0b},trap:{hair:0,hairCol:0xf8fafc,kit:0x0d9488}};
+const SKIN_TONES=[0xffdbac,0xf2c29b,0xc68642,0x8d5524,0x6b4423];
 function applyLook(p,i){
  const M=p.mesh; if(!M||!M.hairVariants)return;
+ M.headMat.color.setHex(SKIN_TONES[(i*2+p.n)%SKIN_TONES.length]);
+ M.headband.visible=!!p.isUser;
+ M.footMat.color.setHex(p.isUser?0xfacc15:(p.team?0x111827:0xffffff));
  if(p.isUser){const L=EGO_LOOKS[selStyle.id]||EGO_LOOKS.direct; M.hairVariants.forEach((v,j)=>v.visible=j===L.hair); M.hairMat.color.setHex(L.hairCol); M.bodyMat.color.setHex(L.kit);}
+ else if(p.role==='GK'){const v=(i*3+p.n)%4; M.hairVariants.forEach((g,j)=>g.visible=j===v); M.hairMat.color.setHex(HAIR_COLORS[(i*2+p.n)%HAIR_COLORS.length]); M.bodyMat.color.setHex(p.team?0xfb923c:0xfacc15);}
  else {const v=(i*3+p.n)%4; M.hairVariants.forEach((g,j)=>g.visible=j===v); M.hairMat.color.setHex(HAIR_COLORS[(i*2+p.n)%HAIR_COLORS.length]); M.bodyMat.color.setHex(p.team?0xe11d48:0x0284c7);}
 }
 function resetKickoff(scorer=null){
@@ -200,6 +215,7 @@ function onGoal(scorer){
  state._meters={s:user.stamina,f:Math.max(user.flow,45)};charging=false;charge=0;
  burst(ball.x,ball.y,scorer?'#ff6473':'#38bdf8',70,420);burst(ball.x,ball.y,'#facc15',40,320);
  spawnWave(ball.x,ball.y,scorer?'#ff6473':'#38bdf8',16);spawnWave(ball.x,ball.y,'#facc15',10);
+ {const sc=players.find(p=>p===ball.lastKick)||players.find(p=>p.team===scorer&&p.role==='FW'); if(sc){burst(sc.x,sc.y,'#f472b6',16,260);burst(sc.x,sc.y,'#34d399',16,260);burst(sc.x,sc.y,'#60a5fa',16,260)}}
  for(const p of players){ if(p.team===scorer){p.celebrate=2.6;p.celebrateSpin=p===ball.lastKick?1:0} else p.handsHead=2 }
  banner(scorer===0?'⚽ GOAL — EGO!':'⚽ GOAL — CHAOS',2200);state.shake=14;SFX.goal();setTimeout(()=>SFX.whistle(),900);
  if(scorer===0)gainFlow(user,25);updateHUD();
@@ -414,6 +430,9 @@ function syncAndRender(dt,t){ globalThis.__rp=replayPose(); $('replayTag').class
   const breathe=Math.sin(t*2.2+p.n*1.7)*.018;
   M.body.scale.set(1+breathe,1-breathe*1.4,1+breathe);
   let bobY=Math.abs(Math.cos(p.phase))*.17*run+(p.dash>0?.16:0);
+  // Torso twist with stride + idle weight-shift sway
+  M.body.rotation.y=Math.sin(p.phase)*.14*run; M.stripe.rotation.z=Math.sin(p.phase)*.1*run;
+  if(animSpd<12){const sway=Math.sin(t*1.4+p.n*2.1); M.inner.rotation.z+=sway*.035; M.arms[0].rotation.x+=sway*.08; M.arms[1].rotation.x-=sway*.08; M.headGrp.rotation.y+=Math.sin(t*.6+p.n*3)*.18}
   // Banking: lean into turns
   const prevA=p._prevA??p.angle; let dA=p.angle-prevA; while(dA>Math.PI)dA-=Math.PI*2; while(dA<-Math.PI)dA+=Math.PI*2; p._prevA=p.angle;
   p._bank=lerp(p._bank||0,clamp(dA/Math.max(dt,.001)*.14,-.5,.5),.18);
@@ -431,6 +450,12 @@ function syncAndRender(dt,t){ globalThis.__rp=replayPose(); $('replayTag').class
   if(p.knock>0){leanZ+=Math.sin(t*26)*.35*p.knock; bobY+=Math.abs(Math.sin(t*18))*.1*p.knock}
   // GK dive: whole body tips sideways toward the ball
   if(p.dive>0){const dv=Math.sin(clamp(p.dive/.55,0,1)*Math.PI); leanZ+=(p.diveDir||1)*1.15*dv; bobY+=.55*dv; M.arms.forEach(a=>a.rotation.x=-2.4*dv)}
+  // GK ready stance: crouch + arms wide when a shot is coming
+  if(p.role==='GK'&&!rp&&!(p.dive>0)){const threat=dist(p,ball)<280&&Math.hypot(ball.vx,ball.vy)>300;
+    M.arms[0].rotation.z=.85;M.arms[1].rotation.z=-.85; if(threat){bobY-=.28;M.arms[0].rotation.x=-.7;M.arms[1].rotation.x=-.7;leanX+=.18}}
+  // Charge pose: plant, pull the striking leg back, crouch deeper as power builds
+  if(p.isUser&&charging&&ball.owner===p){const c=charge; M.legs[1].rotation.x=.95*c; M.legs[0].rotation.x=-.25*c; leanX+=.3*c; bobY-=.3*c;
+    M.body.rotation.y=-.45*c; if(live){p._chT=(p._chT||0)+dt; if(p._chT>.05){p._chT=0; burst(p.x+rand(-14,14),p.y+rand(-14,14),c>=1?'#facc15':'#7dd3fc',1,60)}}}
   // Slide tackle pose: low, one leg stretched, trailing dust
   if(p.slide>0){M.legs[0].rotation.x=-1.75;M.legs[1].rotation.x=.65;M.feet[0].rotation.x=-.4;bobY=.22;leanX=.95;M.arms[0].rotation.x=.9;M.arms[1].rotation.x=.9;
     p._dustT=(p._dustT||0)+dt; if(p._dustT>.05){p._dustT=0; if(live&&!rp)burst(p.x,p.y,'#e7f9ee',2,60)}}
@@ -454,7 +479,8 @@ function syncAndRender(dt,t){ globalThis.__rp=replayPose(); $('replayTag').class
  // Ball: true rolling rotation around velocity axis + air spin + bounce squash
  const rpb=globalThis.__rp?globalThis.__rp.ball:null;
  const bX=rpb?rpb[0]:ball.x, bY=rpb?rpb[1]:ball.y, bH=rpb?rpb[2]:ball.h;
- ballMesh.position.set(GX(bX),.58+bH,GZ(bY));
+ const dribbleBounce=(ball.owner&&!rpb)?Math.abs(Math.sin(ball.owner.phase*1.15))*.13:0;
+ ballMesh.position.set(GX(bX),.58+bH+dribbleBounce,GZ(bY));
  let rollSpd=live?Math.hypot(ball.vx,ball.vy)*S:0, rollVx=ball.vx, rollVy=ball.vy;
  if(rpb){ // replay: derive roll from pose movement
    if(globalThis._lastRp) {const dx=rpb[0]-globalThis._lastRp[0],dy=rpb[1]-globalThis._lastRp[1]; rollSpd=clamp(Math.hypot(dx,dy)/Math.max(dt,.001)*S,0,90); rollVx=dx; rollVy=dy;}
@@ -489,6 +515,10 @@ function syncAndRender(dt,t){ globalThis.__rp=replayPose(); $('replayTag').class
   if(state.shake)camera.position.x+=rand(-1,1)*state.shake*.07,camera.position.y+=rand(-1,1)*state.shake*.05;
   camera.lookAt(lookTmp);
  }
+ // Dynamic FOV: speed kick when dashing/sprinting, tighter in replay & slow-mo
+ const targetFov=globalThis.__rp?44:(state.slow>0?46:(user&&user.dash>0?58:(user&&Math.hypot(user.vx,user.vy)>240?53:50)));
+ if(Math.abs(camera.fov-targetFov)>.05){camera.fov=lerp(camera.fov,targetFov,1-Math.pow(.001,dt));camera.updateProjectionMatrix()}
+ $('slowmo').classList.toggle('on',state.slow>0);
  renderer.render(scene,camera);
 }
 
